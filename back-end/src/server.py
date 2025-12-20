@@ -85,7 +85,7 @@ def run_td_loop():
         
         # --- End Episode: TD Update ---
         # We process the whole episode at once (Offline TD)
-        agent.TD0_control(episode_data)
+        agent.TD0_control_QLearning(episode_data)
         
         episode_count += 1
 

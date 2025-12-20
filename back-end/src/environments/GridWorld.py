@@ -41,6 +41,7 @@ class GridWorld:
     def step(self, action):
         # Unpack as (x, y)
         x, y = self.agent_pos
+        cur_state_index = self._get_state_index()
         
         # 0: Up (y decreases)
         if action == 0:
@@ -62,6 +63,8 @@ class GridWorld:
             return new_state_index, 100, True 
         elif self.agent_pos in self.traps:
             return new_state_index, -20, True 
+        elif cur_state_index == new_state_index:
+          return new_state_index, -20, False
         
         return new_state_index, -5, False 
 

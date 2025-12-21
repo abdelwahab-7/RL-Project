@@ -117,7 +117,7 @@ def send_stats(episode_count):
                 p_row.append("G")
             
             # 3. Standard State
-            else:
+            else :
                 q_vals = agent.q[idx]
                 max_q = np.max(q_vals)
                 best_a = np.argmax(q_vals)

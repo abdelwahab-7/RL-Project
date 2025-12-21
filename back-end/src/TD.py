@@ -70,6 +70,3 @@ class TD:
       self.pi[term_state] = np.zeros(self.env.A)
       self.pi[term_state][best_a] = 1.0
 
-
-    
-  

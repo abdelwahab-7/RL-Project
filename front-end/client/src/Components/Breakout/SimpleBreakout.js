@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client';
-import './Breakout.css'; 
+import './SimpleBreakout.css'; 
 
 const SOCKET_URL = "http://localhost:5001";
 

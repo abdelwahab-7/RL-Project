@@ -9,6 +9,510 @@
     align-items: center;
     padding: 20px;
     box-sizing: border-box;
+    overflow-y: auto; 
+}
+
+/* --- HEADER --- */
+.header {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #333;
+}
+
+.header h1 {
+    font-size: 1.8rem;
+    margin: 0;
+    color: #e0e0e0;
+}
+
+.status-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.status-badge.online { background-color: #2e7d32; color: #fff; box-shadow: 0 0 10px rgba(46, 125, 50, 0.4); }
+.status-badge.offline { background-color: #c62828; color: #fff; }
+
+/* --- GAME WRAPPER --- */
+.game-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px;
+}
+
+.sim-canvas {
+    background-color: #000;
+    border: 2px solid #333;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    width: 100%;
+    height: auto;
+}
+
+/* --- STATS OVERLAY --- */
+.canvas-overlay {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    gap: 15px;
+    pointer-events: none; 
+}
+
+.overlay-box {
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #555;
+    padding: 10px 15px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+    backdrop-filter: blur(2px);
+}
+
+.overlay-box .label {
+    font-size: 0.65rem;
+    color: #bbb;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    font-weight: bold;
+}
+
+.overlay-box .val {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffca28; /* Gold */
+}
+
+/* --- CONTROL PANEL --- */
+.control-panel {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #263238;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #37474f;
+    display: flex;
+    flex-wrap: wrap; 
+    gap: 20px;
+    justify-content: space-between;
+}
+
+.control-panel h3 {
+    width: 100%;
+    margin: 0 0 5px 0;
+    font-size: 0.9rem;
+    color: #90a4ae;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    border-bottom: 1px solid #37474f;
+    padding-bottom: 8px;
+}
+
+/* Input Styling */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 47%; /* Fits 2 items per row */
+}
+
+.input-group label {
+    font-size: 0.85rem;
+    color: #cfd8dc;
+    font-weight: 600;
+}
+
+/* Brain Label Special Color */
+.brain-label { color: #4fc3f7 !important; }
+
+/* Number Inputs */
+.input-group input {
+    background-color: #1a1a1a;
+    border: 1px solid #455a64;
+    color: #ffffff;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 1.1rem;
+    font-family: 'Consolas', 'Monaco', monospace;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.input-group input:focus {
+    border-color: #4fc3f7;
+    background-color: #222;
+}
+
+/* --- NEW: DROPDOWN SELECT STYLES --- */
+.input-group select {
+    background-color: #1a1a1a;
+    border: 1px solid #455a64;
+    color: #fff;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-family: 'Consolas', 'Monaco', monospace;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    appearance: none;
+    /* Custom Arrow */
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234fc3f7%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px top 50%;
+    background-size: 12px auto;
+}
+
+.input-group select:focus {
+    border-color: #4fc3f7;
+    box-shadow: 0 0 8px rgba(79, 195, 247, 0.3);
+}
+
+.input-group select:hover:not(:disabled) {
+    border-color: #81d4fa;
+}
+
+.input-group select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: #222;
+}
+
+/* Red "Penalty" Box Style */
+.penalty-group input {
+    border-color: #b71c1c;
+    background-color: #2b1212;
+    color: #ffcdd2;
+}
+
+.penalty-group input:focus {
+    border-color: #ff5252;
+    background-color: #3e1b1b;
+}
+
+/* --- BUTTONS --- */
+.controls {
+    margin-top: 25px;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.btn {
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: transform 0.1s, opacity 0.2s;
+}
+
+.btn:hover { opacity: 0.9; transform: scale(1.02); }
+.btn:active { transform: scale(0.98); }
+
+.btn.start { background-color: #2e7d32; color: white; box-shadow: 0 4px 15px rgba(46, 125, 50, 0.3); }
+.btn.stop { background-color: #c62828; color: white; box-shadow: 0 4px 15px rgba(198, 40, 40, 0.3); }
+
+/* --- DASHBOARD SECTION --- */
+.dashboard-section {
+    width: 100%;
+    max-width: 1000px;
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #0b0c10;
+    border-radius: 10px;
+    border: 1px solid #333;
+    display: flex;
+    justify-content: center;
+    min-height: 200px;
+}
+
+.dash-img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+}car-container {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #1a1a1a;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-y: auto; 
+}
+
+/* --- HEADER --- */
+.header {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #333;
+}
+
+.header h1 {
+    font-size: 1.8rem;
+    margin: 0;
+    color: #e0e0e0;
+}
+
+.status-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.status-badge.online { background-color: #2e7d32; color: #fff; box-shadow: 0 0 10px rgba(46, 125, 50, 0.4); }
+.status-badge.offline { background-color: #c62828; color: #fff; }
+
+/* --- GAME WRAPPER --- */
+.game-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px;
+}
+
+.sim-canvas {
+    background-color: #000;
+    border: 2px solid #333;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    width: 100%;
+    height: auto;
+}
+
+/* --- STATS OVERLAY --- */
+.canvas-overlay {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    gap: 15px;
+    pointer-events: none; 
+}
+
+.overlay-box {
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #555;
+    padding: 10px 15px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+    backdrop-filter: blur(2px);
+}
+
+.overlay-box .label {
+    font-size: 0.65rem;
+    color: #bbb;
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+    font-weight: bold;
+}
+
+.overlay-box .val {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffca28; /* Gold */
+}
+
+/* --- CONTROL PANEL --- */
+.control-panel {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #263238;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #37474f;
+    display: flex;
+    flex-wrap: wrap; 
+    gap: 20px;
+    justify-content: space-between;
+}
+
+.control-panel h3 {
+    width: 100%;
+    margin: 0 0 5px 0;
+    font-size: 0.9rem;
+    color: #90a4ae;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    border-bottom: 1px solid #37474f;
+    padding-bottom: 8px;
+}
+
+/* Input Styling */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 47%; /* Fits 2 items per row */
+}
+
+.input-group label {
+    font-size: 0.85rem;
+    color: #cfd8dc;
+    font-weight: 600;
+}
+
+/* Brain Label Special Color */
+.brain-label { color: #4fc3f7 !important; }
+
+/* Number Inputs */
+.input-group input {
+    background-color: #1a1a1a;
+    border: 1px solid #455a64;
+    color: #ffffff;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 1.1rem;
+    font-family: 'Consolas', 'Monaco', monospace;
+    outline: none;
+    transition: all 0.2s;
+}
+
+.input-group input:focus {
+    border-color: #4fc3f7;
+    background-color: #222;
+}
+
+/* --- NEW: DROPDOWN SELECT STYLES --- */
+.input-group select {
+    background-color: #1a1a1a;
+    border: 1px solid #455a64;
+    color: #fff;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-family: 'Consolas', 'Monaco', monospace;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    appearance: none;
+    /* Custom Arrow */
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234fc3f7%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px top 50%;
+    background-size: 12px auto;
+}
+
+.input-group select:focus {
+    border-color: #4fc3f7;
+    box-shadow: 0 0 8px rgba(79, 195, 247, 0.3);
+}
+
+.input-group select:hover:not(:disabled) {
+    border-color: #81d4fa;
+}
+
+.input-group select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: #222;
+}
+
+/* Red "Penalty" Box Style */
+.penalty-group input {
+    border-color: #b71c1c;
+    background-color: #2b1212;
+    color: #ffcdd2;
+}
+
+.penalty-group input:focus {
+    border-color: #ff5252;
+    background-color: #3e1b1b;
+}
+
+/* --- BUTTONS --- */
+.controls {
+    margin-top: 25px;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.btn {
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: transform 0.1s, opacity 0.2s;
+}
+
+.btn:hover { opacity: 0.9; transform: scale(1.02); }
+.btn:active { transform: scale(0.98); }
+
+.btn.start { background-color: #2e7d32; color: white; box-shadow: 0 4px 15px rgba(46, 125, 50, 0.3); }
+.btn.stop { background-color: #c62828; color: white; box-shadow: 0 4px 15px rgba(198, 40, 40, 0.3); }
+
+/* --- DASHBOARD SECTION --- */
+.dashboard-section {
+    width: 100%;
+    max-width: 1000px;
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #0b0c10;
+    border-radius: 10px;
+    border: 1px solid #333;
+    display: flex;
+    justify-content: center;
+    min-height: 200px;
+}
+
+.dash-img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+}taincar-container {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #1a1a1a;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
     overflow-y: auto; /* Allow scrolling */
 }
 

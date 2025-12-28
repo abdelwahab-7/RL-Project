@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client';
 import './FrozenLake.css'; 
 
-const SOCKET_URL = "http://localhost:5001";
+const SOCKET_URL = "http://localhost:5001/frozenlake";
 
 const FrozenLake = () => {
   const socketRef = useRef(null);
@@ -13,6 +13,10 @@ const FrozenLake = () => {
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
   const [dashboardImage, setDashboardImage] = useState(null);
+
+  // --- NEW: Algorithm Selection State ---
+  // Default to 'DQN' since that's your main file
+  const [algo, setAlgo] = useState('DQN');
 
   // Rewards Configuration
   const [rewards, setRewards] = useState({
@@ -46,7 +50,12 @@ const FrozenLake = () => {
     }
   };
 
-  const handleStart = () => { socketRef.current.emit('start_sim'); setIsRunning(true); };
+  const handleStart = () => { 
+      // --- UPDATE: Send the selected Algo to the server ---
+      socketRef.current.emit('start_sim', { algo: algo }); 
+      setIsRunning(true); 
+  };
+  
   const handleStop = () => { socketRef.current.emit('stop_sim'); setIsRunning(false); };
 
   // Helper for Cell Styling
@@ -63,7 +72,8 @@ const FrozenLake = () => {
   return (
     <div className="frozen-container">
       <div className="header">
-        <h1>❄️ DQN vs FrozenLake</h1>
+        {/* Dynamic Title based on selection */}
+        <h1>❄️ {algo.replace('_', ' ')} vs FrozenLake</h1>
         <div className={`status-badge ${isConnected ? 'online' : 'offline'}`}>
           {isConnected ? 'ONLINE' : 'OFFLINE'}
         </div>
@@ -102,12 +112,39 @@ const FrozenLake = () => {
             </div>
         </div>
 
-        {/* --- 3. CONTROL PANEL (Number Inputs) --- */}
+        {/* --- 3. CONTROL PANEL --- */}
         <div className="control-panel">
-            <h3>Reward Configuration</h3>
+            <h3>Configuration</h3>
 
+            {/* --- NEW: ALGORITHM SELECTOR --- */}
+            <div className="input-group" style={{width: '100%', marginBottom: '15px'}}>
+                <label style={{color: '#4fc3f7'}}>🧠 AI Strategy</label>
+                <select 
+                    value={algo} 
+                    onChange={(e) => setAlgo(e.target.value)}
+                    disabled={isRunning}
+                    style={{
+                        padding: '12px', 
+                        background: '#333', 
+                        color: 'white', 
+                        border: '1px solid #555',
+                        borderRadius: '4px',
+                        fontSize: '1rem',
+                        fontFamily: 'monospace',
+                        cursor: isRunning ? 'not-allowed' : 'pointer'
+                    }}
+                >
+                    <option value="DQN">Deep Q-Network (Neural Net)</option>
+                    <option value="MC_FIRST">MC: First Visit Control</option>
+                    <option value="MC_EVERY">MC: Every Visit Control</option>
+                    <option value="TD_SARSA">TD: SARSA (On-Policy)</option>
+                    <option value="TD_QLEARNING">TD: Q-Learning (Off-Policy)</option>
+                </select>
+            </div>
+
+            {/* Reward Inputs */}
             <div className="input-group penalty-group">
-                <label>Step Penalty (Cost per Move)</label>
+                <label>Step Penalty</label>
                 <input 
                     type="number" step="0.01" max="0" 
                     name="step_penalty" 
@@ -117,7 +154,7 @@ const FrozenLake = () => {
             </div>
 
             <div className="input-group penalty-group">
-                <label>Hole Penalty (Death)</label>
+                <label>Hole Penalty</label>
                 <input 
                     type="number" step="1" max="0"
                     name="hole_penalty" 
@@ -127,7 +164,7 @@ const FrozenLake = () => {
             </div>
 
             <div className="input-group goal-group">
-                <label>Goal Reward (Victory)</label>
+                <label>Goal Reward</label>
                 <input 
                     type="number" step="1" 
                     name="goal_reward" 

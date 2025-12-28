@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client';
 import './MountainCar.css'; 
 
-const SOCKET_URL = "http://localhost:5001";
+const SOCKET_URL = "http://localhost:5001/mountaincar";
 
 const MountainCar = () => {
   const canvasRef = useRef(null);
@@ -12,6 +12,9 @@ const MountainCar = () => {
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
   const [dashboardImage, setDashboardImage] = useState(null);
+
+  // --- NEW: Algo Selection State ---
+  const [algo, setAlgo] = useState('DQN');
 
   // Rewards State
   const [rewards, setRewards] = useState({
@@ -107,13 +110,18 @@ const MountainCar = () => {
     ctx.beginPath(); ctx.moveTo(flagX, flagY-40); ctx.lineTo(flagX+20, flagY-30); ctx.lineTo(flagX, flagY-20); ctx.fill();
   };
 
-  const handleStart = () => { socketRef.current.emit('start_sim'); setIsRunning(true); };
+  const handleStart = () => { 
+      // --- UPDATE: Send Algo Choice ---
+      socketRef.current.emit('start_sim', { algo: algo }); 
+      setIsRunning(true); 
+  };
+  
   const handleStop = () => { socketRef.current.emit('stop_sim'); setIsRunning(false); };
 
   return (
     <div className="mountaincar-container">
       <div className="header">
-        <h1>🏔️ DQN vs MountainCar</h1>
+        <h1>🏔️ {algo.replace('_', ' ')} vs MountainCar</h1>
         <div className={`status-badge ${isConnected ? 'online' : 'offline'}`}>
           {isConnected ? 'ONLINE' : 'OFFLINE'}
         </div>
@@ -135,9 +143,23 @@ const MountainCar = () => {
         </div>
         
         <div className="control-panel">
-            <h3>Reward Configuration</h3>
+            <h3>Configuration</h3>
             
-            {/* --- NEW: NUMBER INPUTS --- */}
+            {/* --- NEW: ALGO SELECTOR --- */}
+            <div className="input-group" style={{width: '100%', marginBottom: '15px'}}>
+                <label className="brain-label">🧠 AI Strategy</label>
+                <select 
+                    value={algo} 
+                    onChange={(e) => setAlgo(e.target.value)}
+                    disabled={isRunning}
+                >
+                    <option value="DQN">Deep Q-Network (Neural Net)</option>
+                    <option value="MC_FIRST">MC: First Visit Control</option>
+                    <option value="MC_EVERY">MC: Every Visit Control</option>
+                    <option value="TD_SARSA">TD: SARSA (On-Policy)</option>
+                    <option value="TD_QLEARNING">TD: Q-Learning (Off-Policy)</option>
+                </select>
+            </div>
             
             <div className="input-group penalty-group">
                 <label>Time Penalty (Cost)</label>
@@ -172,7 +194,7 @@ const MountainCar = () => {
                 />
             </div>
 
-            <div className="input-group">
+            <div className="input-group goal-group">
                 <label>Goal Reward</label>
                 <input 
                     type="number" 

@@ -57,6 +57,7 @@ class DQN:
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
+        return loss.item()
 
     def update_target_network(self):
         self.target_QN.load_state_dict(self.policy_QN.state_dict())

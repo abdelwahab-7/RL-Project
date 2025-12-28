@@ -11,8 +11,11 @@ const CartPole = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
+  
+  // NEW: State for the dashboard image
+  const [dashboardImage, setDashboardImage] = useState(null);
 
-  // --- NEW: Reward State ---
+  // Reward State
   const [rewards, setRewards] = useState({
     angle: 1.0,
     pos: 1.0,
@@ -23,20 +26,23 @@ const CartPole = () => {
     socketRef.current = io(SOCKET_URL);
 
     socketRef.current.on('connect', () => setIsConnected(true));
-    socketRef.current.on('disconnect', () => setIsConnected(false));
+    socketRef.current.on('disconnect', () => { setIsConnected(false); setIsRunning(false); });
     socketRef.current.on('update_stats', (data) => setStats(data));
     socketRef.current.on('render_frame', (data) => drawCartPole(data));
+    
+    // NEW: Listen for the dashboard image
+    socketRef.current.on('dashboard_update', (data) => {
+        setDashboardImage(data.image);
+    });
 
     return () => { if (socketRef.current) socketRef.current.disconnect(); };
   }, []);
 
-  // --- NEW: Handle Slider Changes ---
   const handleRewardChange = (e) => {
     const { name, value } = e.target;
     const newRewards = { ...rewards, [name]: parseFloat(value) };
     setRewards(newRewards);
     
-    // Send to backend immediately!
     if (socketRef.current) {
       socketRef.current.emit('update_rewards', newRewards);
     }
@@ -73,8 +79,7 @@ const CartPole = () => {
     ctx.fillStyle = "#2c3e50"; 
     ctx.fillRect(cartX - cartW / 2, groundY - cartH, cartW, cartH);
 
-    // Pole (Color changes if it's unstable!)
-    // If angle is large, make it brighter red
+    // Pole
     const instability = Math.abs(data.theta) * 5; 
     ctx.strokeStyle = `rgba(231, 76, 60, ${0.5 + instability})`; 
     ctx.beginPath();
@@ -120,7 +125,7 @@ const CartPole = () => {
         </div>
       </div>
 
-      {/* --- NEW: CONTROL PANEL --- */}
+      {/* CONTROL PANEL */}
       <div className="control-panel">
         <h3>🎛️ Live Reward Parameters</h3>
         
@@ -156,6 +161,35 @@ const CartPole = () => {
           <button className="btn stop" onClick={handleStop}>ABORT SIMULATION</button>
         )}
       </div>
+
+      {/* NEW: DASHBOARD SECTION */}
+      <div className="dashboard-section" style={{marginTop: '30px', textAlign: 'center'}}>
+          <h3>📊 Real-Time Neural Phase Portrait</h3>
+          {dashboardImage ? (
+              <img 
+                src={`data:image/png;base64,${dashboardImage}`} 
+                alt="Live Training Stats"
+                style={{
+                    maxWidth: '100%', 
+                    borderRadius: '10px', 
+                    border: '2px solid #333',
+                    boxShadow: '0 4px 15px rgba(0,0,0,0.5)'
+                }}
+              />
+          ) : (
+              <div style={{
+                  color: '#666', 
+                  padding: '40px', 
+                  border: '2px dashed #444', 
+                  borderRadius: '10px',
+                  margin: '0 auto',
+                  maxWidth: '80%'
+              }}>
+                  System Initializing Visualizer...
+              </div>
+          )}
+      </div>
+
     </div>
   );
 };

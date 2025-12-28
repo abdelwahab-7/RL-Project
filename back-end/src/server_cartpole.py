@@ -10,10 +10,13 @@ from flask import Flask
 from flask_socketio import SocketIO
 
 # --- PATH FIX ---
+# Add paths for DQN and Utils
 sys.path.append(os.path.join(os.path.dirname(__file__), 'DQN'))
+sys.path.append(os.path.join(os.path.dirname(__file__), 'utils')) # <--- Add Utils Path
 
-# --- IMPORT YOUR AGENT ---
+# --- IMPORTS ---
 from DQN.DQN_master import DQN 
+from utils.visualizer import generate_dashboard # <--- Import Visualizer
 
 app = Flask(__name__)
 socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
@@ -23,7 +26,11 @@ env = None
 agent = None
 is_running = False
 
-# --- NEW: Dynamic Reward Weights (Default Values) ---
+# --- STATS CONTAINERS ---
+reward_history = []
+loss_history = []
+
+# --- DYNAMIC REWARD WEIGHTS ---
 reward_params = {
     'angle_weight': 1.0,   # How much we care about being vertical
     'pos_weight': 1.0,     # How much we care about being in center
@@ -34,11 +41,9 @@ reward_params = {
 def handle_connect():
     print("✅ Client connected to CartPole Server")
 
-# --- NEW: Listener for Live Updates ---
 @socketio.on('update_rewards')
 def handle_reward_update(data):
     global reward_params
-    # Update the global parameters with what the user sent
     reward_params['angle_weight'] = float(data['angle'])
     reward_params['pos_weight'] = float(data['pos'])
     reward_params['fail_penalty'] = float(data['fail'])
@@ -46,12 +51,16 @@ def handle_reward_update(data):
 
 @socketio.on('start_sim')
 def handle_start():
-    global is_running, env, agent
+    global is_running, env, agent, reward_history, loss_history
     if is_running: return
 
     is_running = True
+    reward_history = [] # Reset stats
+    loss_history = []
+    
     env = gym.make("CartPole-v1")
     agent = DQN(state_dim=4, action_dim=2, lr=0.0005)
+    
     socketio.start_background_task(run_training_loop)
 
 @socketio.on('stop_sim')
@@ -60,7 +69,7 @@ def handle_stop():
     is_running = False
 
 def run_training_loop():
-    global is_running, env, agent, reward_params
+    global is_running, env, agent, reward_params, reward_history, loss_history
     print("--- ⚖️ CartPole Training Started ---")
     
     episode_count = 0
@@ -89,14 +98,16 @@ def run_training_loop():
             # 4. Send Data
             socketio.emit('render_frame', {'x': float(state[0]), 'theta': float(state[2])})
             
-            # --- NEW: Use Dynamic Rewards ---
+            # --- CUSTOM REWARD CALCULATION ---
             x, x_dot, theta, theta_dot = next_state
             
             # Calculate how perfect the angle is (0.0 to 1.0)
-            angle_score = (env.unwrapped.theta_threshold_radians - abs(theta)) / env.unwrapped.theta_threshold_radians
+            angle_limit = env.unwrapped.theta_threshold_radians
+            angle_score = (angle_limit - abs(theta)) / angle_limit
             
             # Calculate how centered the cart is (0.0 to 1.0)
-            pos_score = (env.unwrapped.x_threshold - abs(x)) / env.unwrapped.x_threshold
+            pos_limit = env.unwrapped.x_threshold
+            pos_score = (pos_limit - abs(x)) / pos_limit
             
             # Apply USER WEIGHTS
             r = (angle_score * reward_params['angle_weight']) + \
@@ -108,7 +119,13 @@ def run_training_loop():
             # 5. Store & Train
             next_state_tensor = torch.tensor(next_state, dtype=torch.float)
             agent.memory.insert((state, action, r, next_state, 1.0 if done else 0.0))
-            agent.train()
+            loss = agent.train()
+            
+            # --- TRACK LOSS ---
+            if loss is not None:
+                val = loss.item() if hasattr(loss, 'item') else loss
+                loss_history.append(val)
+                if len(loss_history) > 500: loss_history.pop(0)
             
             if total_steps % 500 == 0:
                 agent.update_target_network()
@@ -120,10 +137,21 @@ def run_training_loop():
             if done:
                 break
         
+        # --- END OF EPISODE ---
         if epsilon > epsilon_min:
             epsilon *= epsilon_decay
             
         episode_count += 1
+        reward_history.append(score)
+        
+        # --- GENERATE DASHBOARD ---
+        try:
+            # We tell it: "This is cartpole" so it draws the Phase Portrait
+            dashboard_img = generate_dashboard('cartpole', reward_history[-100:], loss_history[-200:], agent)
+            socketio.emit('dashboard_update', {'image': dashboard_img})
+        except Exception as e:
+            print(f"Viz Error: {e}")
+            
         socketio.emit('update_stats', {'episode': episode_count, 'score': score})
 
 if __name__ == '__main__':

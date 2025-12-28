@@ -1,98 +1,193 @@
-
 .frozen-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding-top: 40px;
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
+    width: 100%;
+    min-height: 100vh;
+    background-color: #1a1a1a;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-y: auto;
 }
 
+/* --- HEADER --- */
 .header {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  align-items: center;
-  border-bottom: 2px solid #a2d9ff; /* Ice Blue */
-  padding-bottom: 20px;
-}
-h1 { color: #2c3e50; }
-
-.game-wrapper-ice {
-  position: relative;
-  background-color: #f0f8ff; /* AliceBlue */
-  padding: 20px;
-  border-radius: 12px;
-  border: 4px solid #a2d9ff;
-  box-shadow: 0 0 20px rgba(162, 217, 255, 0.4);
-  display: flex;
-  justify-content: center;
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #333;
 }
 
-/* THE GRID */
+.header h1 { font-size: 1.8rem; margin: 0; color: #e0f7fa; }
+
+.status-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.status-badge.online { background-color: #00bcd4; color: #000; box-shadow: 0 0 10px rgba(0, 188, 212, 0.4); }
+.status-badge.offline { background-color: #c62828; color: #fff; }
+
+/* --- GAME WRAPPER --- */
+.game-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 800px;
+}
+
+/* --- ICE GRID --- */
 .ice-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background-color: #333;
+    padding: 5px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 188, 212, 0.2);
 }
 
-.grid-row {
-  display: flex;
-  gap: 5px;
-}
+.grid-row { display: flex; gap: 2px; }
 
 .grid-cell {
-  width: 80px;
-  height: 80px;
-  border-radius: 8px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 24px;
-  position: relative;
-  box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+    width: 80px;
+    height: 80px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+    position: relative;
+    border-radius: 4px;
 }
 
 /* Cell Types */
-.cell-start { background-color: #d1e8ff; border: 2px solid #a2d9ff; }
-.cell-frozen { background-color: #e0f7fa; border: 2px solid #b2ebf2; }
-.cell-hole { background-color: #2c3e50; border: 2px solid #1a252f; }
-.cell-goal { background-color: #ffeaa7; border: 2px solid #fdcb6e; }
+.cell-start { background-color: #90a4ae; }
+.cell-frozen { background-color: #e0f7fa; }
+.cell-hole { background-color: #263238; border: 2px solid #37474f; }
+.cell-goal { background-color: #fff176; box-shadow: inset 0 0 10px #fbc02d; }
 
-/* Agent */
 .agent-penguin {
-  font-size: 50px;
-  position: absolute;
-  z-index: 10;
-  text-shadow: 0 2px 5px rgba(0,0,0,0.3);
-  animation: bounce 0.5s infinite alternate;
+    position: absolute;
+    font-size: 2.5rem;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4));
+    animation: bounce 0.5s infinite alternate;
 }
 
-@keyframes bounce {
-  from { transform: translateY(0); }
-  to { transform: translateY(-5px); }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+
+/* --- STATS OVERLAY --- */
+.canvas-overlay {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 15px;
+    pointer-events: none;
 }
 
-/* Stats */
-.stats-panel-ice {
-  position: absolute;
-  right: -140px;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
+.overlay-box {
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #555;
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+    backdrop-filter: blur(2px);
 }
 
-.stat-box {
-  background: white;
-  padding: 10px 15px;
-  border-left: 4px solid #0984e3;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-  border-radius: 4px;
-  width: 100px;
+.overlay-box .label { font-size: 0.65rem; color: #bbb; font-weight: bold; margin-bottom: 2px; }
+.overlay-box .val { font-size: 1.1rem; font-weight: bold; color: #4fc3f7; }
+
+/* --- CONTROL PANEL (Inputs) --- */
+.control-panel {
+    width: 100%;
+    background-color: #263238;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #37474f;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: space-between;
 }
 
-.controls .btn.start { background-color: #0984e3; color: white; }
-.controls .btn.stop { background-color: #fab1a0; color: #d63031; }
+.control-panel h3 {
+    width: 100%;
+    margin: 0 0 5px 0;
+    font-size: 0.9rem;
+    color: #b0bec5;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    border-bottom: 1px solid #37474f;
+    padding-bottom: 8px;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 30%; /* Fit 3 per row */
+}
+
+.input-group label { font-size: 0.8rem; color: #cfd8dc; font-weight: 600; }
+
+.input-group input {
+    background-color: #1a1a1a;
+    border: 1px solid #455a64;
+    color: #ffffff;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-family: monospace;
+    outline: none;
+}
+.input-group input:focus { border-color: #00bcd4; }
+
+/* Specific Colors */
+.penalty-group input { border-color: #b71c1c; background-color: #2b1212; color: #ffcdd2; }
+.penalty-group input:focus { border-color: #ff5252; }
+.goal-group input { border-color: #fbc02d; background-color: #2d2a12; color: #fff9c4; }
+.goal-group input:focus { border-color: #ffeb3b; }
+
+/* --- BUTTONS --- */
+.controls { margin-top: 25px; }
+.btn {
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.btn.start { background-color: #00bcd4; color: black; }
+.btn.stop { background-color: #d32f2f; color: white; }
+
+/* --- DASHBOARD --- */
+.dashboard-section {
+    width: 100%;
+    max-width: 1000px;
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #0b0c10;
+    border-radius: 10px;
+    border: 1px solid #333;
+    display: flex;
+    justify-content: center;
+}
+.dash-img { width: 100%; border-radius: 6px; }

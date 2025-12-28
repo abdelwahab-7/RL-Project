@@ -8,10 +8,10 @@ import SimpleBreakout from './Components/Breakout/SimpleBreakout'
 function App() {
   return (
     <div className="App">
-    {/* <CartPole />  <-- Comment this out */}
+    {/*<CartPole />*/}
     {/*<MountainCar /> */ }
-    {/*<FrozenLake />*/}
-    {<SimpleBreakout/>}
+    {<FrozenLake />}
+    {/*<SimpleBreakout/>*/}
     </div>
   );
 }

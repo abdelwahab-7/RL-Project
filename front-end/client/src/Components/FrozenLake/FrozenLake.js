@@ -8,34 +8,48 @@ const FrozenLake = () => {
   const socketRef = useRef(null);
   
   const [isConnected, setIsConnected] = useState(false);
-  const [grid, setGrid] = useState([]); // Stores the map layout
+  const [grid, setGrid] = useState([]); 
   const [agentPos, setAgentPos] = useState({ row: 0, col: 0 });
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
+  const [dashboardImage, setDashboardImage] = useState(null);
+
+  // Rewards Configuration
+  const [rewards, setRewards] = useState({
+    step_penalty: -0.01,
+    hole_penalty: -5.0,
+    goal_reward: 20.0
+  });
 
   useEffect(() => {
     socketRef.current = io(SOCKET_URL);
     socketRef.current.on('connect', () => setIsConnected(true));
-    socketRef.current.on('disconnect', () => setIsConnected(false));
+    socketRef.current.on('disconnect', () => { setIsConnected(false); setIsRunning(false); });
     
-    // Receive Map Layout (S, F, H, G)
-    socketRef.current.on('map_layout', (data) => {
-      setGrid(data.grid);
-    });
-
-    socketRef.current.on('agent_move', (data) => {
-      setAgentPos(data);
-    });
-
+    socketRef.current.on('map_layout', (data) => setGrid(data.grid));
+    socketRef.current.on('agent_move', (data) => setAgentPos(data));
     socketRef.current.on('update_stats', (data) => setStats(data));
+    socketRef.current.on('dashboard_update', (data) => setDashboardImage(data.image));
 
     return () => { if (socketRef.current) socketRef.current.disconnect(); };
   }, []);
 
+  const handleRewardChange = (e) => {
+    const { name, value } = e.target;
+    const val = value === '' ? 0.0 : parseFloat(value);
+    
+    const newRewards = { ...rewards, [name]: val };
+    setRewards(newRewards);
+    
+    if (!isNaN(val) && socketRef.current) {
+        socketRef.current.emit('update_rewards', newRewards);
+    }
+  };
+
   const handleStart = () => { socketRef.current.emit('start_sim'); setIsRunning(true); };
   const handleStop = () => { socketRef.current.emit('stop_sim'); setIsRunning(false); };
 
-  // Helper to determine cell color
+  // Helper for Cell Styling
   const getCellClass = (cellType) => {
     switch(cellType) {
       case 'S': return 'cell-start';
@@ -55,20 +69,19 @@ const FrozenLake = () => {
         </div>
       </div>
 
-      <div className="game-wrapper-ice">
-        {/* Render Grid */}
+      <div className="game-wrapper">
+        
+        {/* --- 1. THE GRID MAP --- */}
         <div className="ice-grid">
-          {grid.map((rowStr, rowIndex) => (
+          {grid.map((rowArr, rowIndex) => (
             <div key={rowIndex} className="grid-row">
-              {rowStr.map((cellChar, colIndex) => {
+              {rowArr.map((cellChar, colIndex) => {
                 const isAgentHere = agentPos.row === rowIndex && agentPos.col === colIndex;
                 return (
                   <div key={colIndex} className={`grid-cell ${getCellClass(cellChar)}`}>
                     {cellChar === 'H' && <span className="icon">🕳️</span>}
                     {cellChar === 'G' && <span className="icon">🎁</span>}
                     {cellChar === 'S' && <span className="icon">🏠</span>}
-                    
-                    {/* The Agent */}
                     {isAgentHere && <div className="agent-penguin">🐧</div>}
                   </div>
                 );
@@ -77,15 +90,51 @@ const FrozenLake = () => {
           ))}
         </div>
 
-        <div className="stats-panel-ice">
-          <div className="stat-box">
-            <span className="label">EPISODE</span>
-            <span className="value">{stats.episode}</span>
-          </div>
-          <div className="stat-box">
-            <span className="label">SCORE</span>
-            <span className="value">{stats.score}</span>
-          </div>
+        {/* --- 2. OVERLAY STATS --- */}
+        <div className="canvas-overlay">
+            <div className="overlay-box">
+                <span className="label">EPISODE</span>
+                <span className="val">{stats.episode}</span>
+            </div>
+            <div className="overlay-box">
+                <span className="label">SCORE</span>
+                <span className="val">{stats.score}</span>
+            </div>
+        </div>
+
+        {/* --- 3. CONTROL PANEL (Number Inputs) --- */}
+        <div className="control-panel">
+            <h3>Reward Configuration</h3>
+
+            <div className="input-group penalty-group">
+                <label>Step Penalty (Cost per Move)</label>
+                <input 
+                    type="number" step="0.01" max="0" 
+                    name="step_penalty" 
+                    value={rewards.step_penalty} 
+                    onChange={handleRewardChange} 
+                />
+            </div>
+
+            <div className="input-group penalty-group">
+                <label>Hole Penalty (Death)</label>
+                <input 
+                    type="number" step="1" max="0"
+                    name="hole_penalty" 
+                    value={rewards.hole_penalty} 
+                    onChange={handleRewardChange} 
+                />
+            </div>
+
+            <div className="input-group goal-group">
+                <label>Goal Reward (Victory)</label>
+                <input 
+                    type="number" step="1" 
+                    name="goal_reward" 
+                    value={rewards.goal_reward} 
+                    onChange={handleRewardChange} 
+                />
+            </div>
         </div>
       </div>
 
@@ -95,6 +144,15 @@ const FrozenLake = () => {
         ) : (
           <button className="btn stop" onClick={handleStop}>ABORT MISSION</button>
         )}
+      </div>
+
+      {/* --- 4. DASHBOARD --- */}
+      <div className="dashboard-section">
+          {dashboardImage ? (
+              <img src={`data:image/png;base64,${dashboardImage}`} alt="Dashboard" className="dash-img"/>
+          ) : (
+             <div style={{color:'#666'}}>Dashboard Initializing...</div>
+          )}
       </div>
     </div>
   );

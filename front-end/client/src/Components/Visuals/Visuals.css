@@ -1,0 +1,37 @@
+.viz-box h4 {
+    margin: 0 0 10px 0;
+    color: #888;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+}
+
+/* Q-TABLE GRID */
+.q-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr); /* 8x8 Grid */
+    gap: 2px;
+    margin: 0 auto;
+    width: 100%;
+    aspect-ratio: 1; /* Keep it square */
+}
+
+.q-cell {
+    background: #222;
+    color: #000;
+    font-size: 0.6rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 2px;
+    font-family: monospace;
+    transition: background-color 0.2s;
+}
+
+.viz-legend {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 10px;
+    font-size: 0.6rem;
+    font-family: 'Orbitron', sans-serif;
+}

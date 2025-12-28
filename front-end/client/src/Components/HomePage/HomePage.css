@@ -1,0 +1,235 @@
+.home-container {
+    width: 100%;
+    height: 100vh; /* Fixed height for snapping */
+    background-color: #000;
+    background-image: radial-gradient(circle at center, #1a0a2e 0%, #000000 100%);
+    color: #fff;
+    font-family: 'Press Start 2P', cursive;
+    
+    /* THE MAGIC: Scroll Snapping */
+    overflow-y: scroll; /* Allow scrolling inside */
+    scroll-snap-type: y mandatory; /* Force snap to sections */
+    scroll-behavior: smooth;
+    position: relative;
+}
+
+/* Hide Scrollbar for cleaner look (optional) */
+.home-container::-webkit-scrollbar {
+    width: 8px;
+    background: #000;
+}
+.home-container::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 4px;
+}
+
+/* --- CRT SCANLINES --- */
+.scanlines {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.1) 50%
+    );
+    background-size: 100% 4px;
+    z-index: 999;
+    pointer-events: none;
+}
+
+/* --- SECTIONS (FULL SCREEN) --- */
+.section {
+    min-height: 100vh; /* Exact viewport height */
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    
+    /* NO BORDER - Removed the dotted line */
+    /* Snapping point */
+    scroll-snap-align: start; 
+    
+    position: relative;
+    overflow: hidden; /* Keep animations inside */
+}
+
+/* --- HERO TEXT --- */
+.retro-title {
+    font-size: 3rem;
+    line-height: 1.5;
+    text-align: center;
+    text-shadow: 4px 4px #ff00de;
+    margin-bottom: 20px;
+    opacity: 0; /* Start hidden */
+    transform: scale(0.8);
+    transition: all 1s ease-out;
+}
+.neon-text { 
+    color: #00ffff; 
+    text-shadow: 0 0 10px #00ffff;
+}
+.retro-subtitle {
+    font-size: 1rem;
+    color: #f1c40f;
+    text-align: center;
+    opacity: 0;
+    transition: all 1s ease-out 0.5s; /* Delay it */
+}
+
+/* Hero Active State */
+.section.active .retro-title { opacity: 1; transform: scale(1); }
+.section.active .retro-subtitle { opacity: 1; }
+
+.scroll-indicator {
+    position: absolute;
+    bottom: 30px;
+    font-size: 2rem;
+    color: #00ffff;
+    animation: bounce 1.5s infinite;
+}
+
+/* --- SPLIT ANIMATION LAYOUT --- */
+.showcase {
+    flex-direction: row;
+    justify-content: center;
+    gap: 100px; /* Space between them */
+}
+
+/* --- THE ANIMATION LOGIC --- */
+/* We want them to start "inside" each other (Center) 
+   and move OUTWARDS (Left and Right).
+*/
+
+/* 1. TEXT BOX (Starts shifted Right, Faded) */
+.content-box {
+    max-width: 450px;
+    text-align: left;
+    z-index: 10;
+    opacity: 0; 
+    transform: translateX(100px); /* Start closer to image */
+    transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1); /* Smooth 'Apple' ease */
+}
+
+/* 2. IMAGE BOX (Starts shifted Left, Faded) */
+.image-box {
+    position: relative;
+    z-index: 10;
+    opacity: 0;
+    transform: translateX(-100px); /* Start closer to text */
+    transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* WHEN ACTIVE: Move to 0 (Original Position) */
+.section.active .content-box {
+    opacity: 1;
+    transform: translateX(0);
+}
+.section.active .image-box {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+/* --- REVERSE LAYOUT (Zig-Zag) --- */
+/* For reverse sections, we swap the directions */
+.showcase.reverse { flex-direction: row-reverse; }
+
+.showcase.reverse .content-box { transform: translateX(-100px); } /* Start Left */
+.showcase.reverse .image-box { transform: translateX(100px); }    /* Start Right */
+
+/* --- TYPOGRAPHY --- */
+.pixel-header { font-size: 1rem; color: #ff00de; margin-bottom: 15px; letter-spacing: 2px;}
+.game-title { font-size: 2.2rem; color: #fff; margin-bottom: 20px; text-shadow: 2px 2px #000; }
+.pixel-desc {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem; color: #ccc; line-height: 1.8;
+    background: rgba(0,0,0,0.6); /* Readability backing */
+    padding: 15px;
+    border-left: 3px solid #00ffff;
+}
+
+/* --- IMAGES & BORDERS --- */
+.retro-border {
+    width: 450px;
+    border: 4px solid #fff;
+    box-shadow: 0 0 15px #00ffff;
+    transition: transform 0.3s;
+}
+.retro-border:hover {
+    transform: scale(1.05);
+    border-color: #ff00de;
+    box-shadow: 0 0 25px #ff00de;
+}
+
+/* Placeholder */
+.placeholder-img {
+    width: 450px; height: 300px;
+    background: #111; color: #555;
+    display: flex; justify-content: center; align-items: center;
+}
+
+/* --- CTA BUTTON --- */
+.retro-btn {
+    padding: 25px 50px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1.5rem;
+    background: transparent;
+    color: #00ffff;
+    border: 4px solid #00ffff;
+    cursor: pointer;
+    box-shadow: 0 0 15px #00ffff;
+    transition: 0.2s;
+    opacity: 0; transform: translateY(50px);
+}
+.section.active .retro-btn {
+    opacity: 1; transform: translateY(0);
+    transition-delay: 0.5s;
+}
+.retro-btn:hover { background: #00ffff; color: #000; }
+
+@keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(10px);} }
+
+/* MOBILE */
+@media (max-width: 900px) {
+    .showcase, .showcase.reverse { flex-direction: column; text-align: center; gap: 40px;}
+    .content-box { text-align: center; transform: translateY(50px); }
+    .image-box { transform: translateY(50px); }
+    .section.active .content-box { transform: translateY(0); }
+    .section.active .image-box { transform: translateY(0); }
+    .retro-border { width: 100%; max-width: 350px; }
+}
+
+/* --- NEW QUICK ACCESS BUTTON --- */
+.quick-access-btn {
+    position: fixed;
+    top: 30px;
+    right: 40px;
+    z-index: 2000; /* Sit above everything, even scanlines */
+    
+    background: rgba(0, 0, 0, 0.8);
+    color: #00ff00; /* Hacker Green */
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.8rem;
+    padding: 15px 20px;
+    
+    border: 2px solid #00ff00;
+    cursor: pointer;
+    box-shadow: 0 0 10px #00ff00;
+    transition: all 0.2s ease;
+    
+    /* Blinking effect to catch attention */
+    animation: pulse-green 2s infinite;
+}
+
+.quick-access-btn:hover {
+    background: #00ff00;
+    color: #000;
+    box-shadow: 0 0 20px #00ff00;
+    transform: scale(1.05);
+}
+
+@keyframes pulse-green {
+    0% { box-shadow: 0 0 5px #00ff00; }
+    50% { box-shadow: 0 0 15px #00ff00; }
+    100% { box-shadow: 0 0 5px #00ff00; }
+}

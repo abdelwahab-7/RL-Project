@@ -1,0 +1,115 @@
+.arcade-container {
+    position: fixed; /* Cover the whole screen */
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background-color: #000;
+    /* A subtle deep purple/blue gradient for the dark room feel */
+    background-image: radial-gradient(circle at center, #1a0a2e 0%, #000000 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Press Start 2P', cursive; /* The Pixel Font */
+}
+
+/* --- CRT SCANLINE OVERLAY --- */
+.scanlines {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 50%,
+        rgba(0, 0, 0, 0.2) 50%
+    );
+    background-size: 100% 4px; /* Thickness of scanlines */
+    z-index: 10; /* Sit on top of everything */
+    pointer-events: none; /* Let clicks pass through */
+    opacity: 0.7;
+}
+
+/* --- CONTENT LAYOUT --- */
+.arcade-content {
+    text-align: center;
+    z-index: 20;
+    color: #fff;
+}
+
+/* --- NEON TITLE --- */
+.neon-title {
+    font-size: 2.5rem;
+    line-height: 1.5;
+    color: #fff;
+    /* The Neon Glow Effect: Multiple text-shadows layered */
+    text-shadow: 
+        0 0 5px #fff,
+        0 0 10px #fff,
+        0 0 20px #ff00de, /* Pink/Purple Glow */
+        0 0 30px #ff00de,
+        0 0 40px #ff00de;
+    margin-bottom: 60px;
+}
+
+.rl-highlight {
+    color: #00ffff; /* Cyan for RL */
+    text-shadow: 
+        0 0 5px #fff,
+        0 0 10px #00ffff,
+        0 0 20px #00ffff;
+}
+
+/* --- COIN SLOT & BUTTON --- */
+.coin-slot {
+    margin-top: 40px;
+}
+
+.insert-coin {
+    font-size: 1.2rem;
+    color: #f1c40f; /* Yellow */
+    margin-bottom: 20px;
+}
+
+.press-start-btn {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1.5rem;
+    padding: 15px 30px;
+    background: transparent;
+    border: 4px solid #00ffff;
+    color: #00ffff;
+    cursor: pointer;
+    text-shadow: 0 0 10px #00ffff;
+    box-shadow: 0 0 10px #00ffff, inset 0 0 10px #00ffff;
+    transition: all 0.1s ease;
+}
+
+.press-start-btn:hover {
+    background: #00ffff;
+    color: #000;
+}
+
+.press-start-btn:active {
+    transform: scale(0.95);
+}
+
+/* --- FOOTER CREDITS --- */
+.credits {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    text-align: center;
+    font-size: 0.7rem;
+    color: #666;
+    opacity: 0.7;
+}
+
+/* --- ANIMATIONS --- */
+.text-blink-slow {
+    animation: blink 2s infinite both;
+}
+
+.text-blink-fast {
+    animation: blink 0.8s step-end infinite both;
+}
+
+@keyframes blink {
+    0%, 50%, 100% { opacity: 1; }
+    25%, 75% { opacity: 0.3; }
+}

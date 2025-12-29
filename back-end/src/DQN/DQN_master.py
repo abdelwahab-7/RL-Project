@@ -5,7 +5,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 
-from Std_QN import QN 
+from DQN.Std_QN import QN 
 from Replay_buffer import Replay_Buffer
 
 class DQN:

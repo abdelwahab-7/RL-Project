@@ -226,3 +226,60 @@
     justify-content: center;
 }
 .dash-img { width: 100%; border-radius: 6px; }
+
+
+/* Add to existing CSS */
+.view-toggles {
+    display: flex;
+    gap: 10px;
+    background: #e0e0e0;
+    padding: 5px;
+    border-radius: 8px;
+}
+
+.toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    font-weight: bold;
+    color: #555;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.toggle-btn.active {
+    background: #fff;
+    color: #007bff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.analytics-view {
+    width: 100%;
+    min-height: 400px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #fff;
+    border-radius: 8px;
+}
+
+.full-dash-img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.panel-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 250px;
+}
+
+.main-actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+}

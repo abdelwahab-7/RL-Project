@@ -1,63 +1,126 @@
 .breakout-container {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #f3f0ff; /* Light Purple Tint Background */
+    color: #333;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
-    padding-top: 40px;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-y: auto; 
+}
+
+/* --- HEADER & TOGGLES --- */
+.header {
     width: 100%;
     max-width: 800px;
-    margin: 0 auto;
-    padding-bottom: 50px;
-}
-
-/* --- HEADER --- */
-.header {
     display: flex;
     justify-content: space-between;
-    width: 100%;
     align-items: center;
-    border-bottom: 2px solid #555;
-    padding-bottom: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #d1c4e9;
 }
 
-h1 {
-    font-size: 24px;
+.header h1 {
+    font-size: 1.8rem;
     margin: 0;
-    font-weight: 600;
-    color: #2c3e50; /* Dark text for Light Page */
+    font-weight: 700;
+    color: #4a148c; /* Deep Purple */
 }
 
-/* --- STATUS BADGES --- */
+/* View Toggle Buttons */
+.view-toggles {
+    display: flex;
+    gap: 10px;
+    background: #e1bee7;
+    padding: 5px;
+    border-radius: 8px;
+    margin-left: 20px;
+    margin-right: auto; 
+}
+
+.toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    font-weight: bold;
+    color: #4a148c;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+}
+
+.toggle-btn:hover { background: rgba(255,255,255,0.4); }
+
+.toggle-btn.active {
+    background: #fff;
+    color: #7b1fa2;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Status Badges */
 .status-badge {
-    padding: 6px 12px;
-    border-radius: 4px;
-    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
     font-weight: bold;
     letter-spacing: 1px;
     text-transform: uppercase;
 }
-.status-badge.online { background-color: #d1c4e9; color: #512da8; border: 1px solid #b39ddb; }
-.status-badge.offline { background-color: #ffcdd2; color: #c62828; border: 1px solid #ef9a9a; }
+.status-badge.online { background-color: #ede7f6; color: #512da8; border: 1px solid #b39ddb; }
+.status-badge.offline { background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
 
 /* --- GAME WRAPPER (ARCADE STYLE) --- */
 .game-wrapper {
     position: relative;
-    border: 4px solid #333; /* Thick Arcade Border */
-    border-radius: 10px;
-    box-shadow: 0 0 25px rgba(0,0,0,0.4); /* Glow effect */
-    background: #000; /* Black background for the game */
+    border: 4px solid #333; /* Arcade Bezel */
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(123, 31, 162, 0.2); /* Purple Glow */
+    background: #000;
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
+    max-width: 800px;
     overflow: hidden;
 }
 
+/* Simulation Canvas */
 .sim-canvas {
     display: block;
     width: 100%;
     height: auto;
     background-color: #121212;
+    border-bottom: 2px solid #333;
+}
+
+/* Analytics View (Full Image) */
+.analytics-view {
+    width: 100%;
+    min-height: 400px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #fff;
+    padding: 10px;
+    border-bottom: 2px solid #eee;
+}
+
+.full-dash-img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+}
+
+.loading-text {
+    color: #888;
+    font-style: italic;
+    font-weight: 500;
 }
 
 /* --- STATS OVERLAY --- */
@@ -71,9 +134,9 @@ h1 {
 }
 
 .overlay-box {
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.7);
     padding: 6px 12px;
-    border: 1px solid #555;
+    border: 1px solid #7b1fa2;
     border-radius: 4px;
     display: flex;
     flex-direction: column;
@@ -82,52 +145,61 @@ h1 {
     backdrop-filter: blur(2px);
 }
 
-.overlay-box .label { 
-    font-size: 10px; color: #bbb; letter-spacing: 1px; font-weight: bold; 
-}
-.overlay-box .val { 
-    font-size: 18px; font-weight: bold; font-family: monospace; color: #f1c40f; /* Arcade Gold */
-}
+.overlay-box .label { font-size: 0.65rem; color: #e1bee7; letter-spacing: 1px; font-weight: bold; }
+.overlay-box .val { font-size: 1.2rem; font-weight: bold; font-family: monospace; color: #ffeb3b; /* Arcade Yellow */ }
 
-/* --- CONTROL PANEL (Light & Clean) --- */
+/* --- CONTROL PANEL (Split Layout) --- */
 .control-panel {
     width: 100%;
+    box-sizing: border-box;
     padding: 25px;
     display: flex;
-    flex-wrap: wrap; 
-    gap: 20px;
+    gap: 30px;
     justify-content: space-between;
-    background-color: #fafafa;
-    border-top: 1px solid #444; /* Separator from dark game */
+    align-items: flex-start;
+    background-color: #fff;
+    border-top: 1px solid #333;
+}
+
+.panel-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 250px;
 }
 
 .control-panel h3 {
     width: 100%;
-    margin: 0 0 10px 0;
-    font-size: 14px;
-    color: #555;
+    margin: 0 0 5px 0;
+    font-size: 0.9rem;
+    color: #7b1fa2;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    border-bottom: 1px solid #ccc;
+    letter-spacing: 1.2px;
+    border-bottom: 1px solid #e1bee7;
     padding-bottom: 8px;
+    font-weight: 700;
 }
 
-/* --- INPUT GROUPS & FIXES --- */
+/* Input Styling */
 .input-group {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: 45%; /* Breakout has fewer inputs, so wider boxes look better */
-    min-width: 180px;
+    width: 100%;
 }
 
 .input-group label {
-    font-size: 12px;
+    font-size: 0.85rem;
     font-weight: 700;
     color: #444;
+    display: flex;
+    justify-content: space-between;
 }
 
-/* FORCE WHITE INPUTS (The Fix) */
+.brain-label { color: #8e44ad !important; }
+
+/* FORCE WHITE INPUTS */
 .input-group input[type="number"], 
 .input-group select {
     background-color: #ffffff !important;
@@ -136,76 +208,71 @@ h1 {
     border: 1px solid #ccc;
     border-radius: 6px;
     font-family: 'Consolas', monospace;
-    font-size: 14px;
+    font-size: 0.95rem;
     font-weight: bold;
     outline: none;
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+}
+
+.input-group input[type="range"] {
+    padding: 0;
+    border: none;
+    height: 6px;
+    background: #e1bee7;
+    margin-top: 5px;
+    border-radius: 3px;
+    appearance: none;
+}
+
+.input-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #8e44ad;
+    border-radius: 50%;
+    cursor: pointer;
 }
 
 .input-group input:focus, 
 .input-group select:focus {
-    border-color: #8e44ad; /* Purple Focus for Breakout */
+    border-color: #8e44ad;
     box-shadow: 0 0 0 3px rgba(142, 68, 173, 0.1);
 }
 
-.brain-label { color: #8e44ad !important; }
-
-/* Special Input Accents */
+/* Penalty Colors */
 .penalty-group input { border-left: 5px solid #c0392b !important; color: #c0392b !important; }
 
 /* --- BUTTONS --- */
-.controls { 
-    margin-top: 25px; 
-    width: 100%; 
-    display: flex; 
-    justify-content: center; 
+.main-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+    width: 100%;
 }
 
 .btn {
-    padding: 14px 50px;
-    border: none;
-    font-size: 16px;
+    padding: 12px 0;
+    font-size: 1rem;
     font-weight: bold;
+    border: none;
     cursor: pointer;
-    border-radius: 8px;
-    transition: all 0.2s;
+    border-radius: 6px;
+    transition: all 0.1s;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     color: white;
+    width: 100%;
 }
 
 .btn.start { 
     background-color: #8e44ad; /* Arcade Purple */
-    box-shadow: 0 4px 0 #6c3483; /* Retro 3D Button style */
+    box-shadow: 0 4px 0 #6c3483; /* Retro 3D Style */
 }
-.btn.start:hover { transform: translateY(2px); box-shadow: 0 2px 0 #6c3483; }
 .btn.start:active { transform: translateY(4px); box-shadow: none; }
 
 .btn.stop { 
-    background-color: #c0392b; /* Arcade Red */
+    background-color: #c0392b; 
     box-shadow: 0 4px 0 #922b21;
 }
-.btn.stop:hover { transform: translateY(2px); box-shadow: 0 2px 0 #922b21; }
 .btn.stop:active { transform: translateY(4px); box-shadow: none; }
-
-
-/* --- DASHBOARD --- */
-.dashboard-section {
-    width: 100%;
-    margin-top: 30px;
-    padding: 20px;
-    background-color: #ffffff;
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-}
-
-.dash-img {
-    width: 100%;
-    height: auto;
-    border-radius: 8px;
-    border: 1px solid #eee;
-}

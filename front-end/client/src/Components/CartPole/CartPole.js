@@ -8,12 +8,13 @@ const CartPole = () => {
   const canvasRef = useRef(null);
   const socketRef = useRef(null);
   
+  // --- View Mode State ---
+  const [viewMode, setViewMode] = useState('SIM'); // 'SIM' or 'ANALYTICS'
+
   const [isConnected, setIsConnected] = useState(false);
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
   const [dashboardImage, setDashboardImage] = useState(null);
-
-  // --- NEW: Algo Selection ---
   const [algo, setAlgo] = useState('DQN');
 
   // Rewards State
@@ -23,9 +24,15 @@ const CartPole = () => {
     fail: -10.0
   });
 
+  // --- Hyperparameters State ---
+  const [params, setParams] = useState({
+    alpha: 0.1,    // Learning Rate
+    gamma: 0.99,   // Discount Factor
+    epsilon: 1.0   // Exploration Rate
+  });
+
   useEffect(() => {
     socketRef.current = io(SOCKET_URL);
-
     socketRef.current.on('connect', () => setIsConnected(true));
     socketRef.current.on('disconnect', () => { setIsConnected(false); setIsRunning(false); });
     socketRef.current.on('update_stats', (data) => setStats(data));
@@ -40,15 +47,24 @@ const CartPole = () => {
     const val = value === '' ? 0.0 : parseFloat(value);
     const newRewards = { ...rewards, [name]: val };
     setRewards(newRewards);
-    
     if (!isNaN(val) && socketRef.current) {
       socketRef.current.emit('update_rewards', newRewards);
     }
   };
 
+  const handleParamChange = (e) => {
+    const { name, value } = e.target;
+    const val = parseFloat(value);
+    const newParams = { ...params, [name]: val };
+    setParams(newParams);
+    if (!isNaN(val) && socketRef.current) {
+        socketRef.current.emit('update_params', newParams);
+    }
+  };
+
   const drawCartPole = (data) => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || viewMode !== 'SIM') return; // Only draw in SIM mode
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
@@ -97,84 +113,112 @@ const CartPole = () => {
     ctx.stroke();
   };
 
-  const handleStart = () => { socketRef.current.emit('start_sim', { algo: algo }); setIsRunning(true); };
+  const handleStart = () => { 
+      socketRef.current.emit('start_sim', { algo: algo }); 
+      socketRef.current.emit('update_params', params);
+      setIsRunning(true); 
+  };
+  
   const handleStop = () => { socketRef.current.emit('stop_sim'); setIsRunning(false); };
 
   return (
     <div className="cartpole-container">
       <div className="header">
-        <h1>⚖️ {algo.replace('_', ' ')} vs CartPole</h1>
+        <h1>⚖️ CartPole: <span style={{color: '#007bff'}}>{algo.replace('_', ' ')}</span></h1>
+        
+        {/* --- VIEW TOGGLES --- */}
+        <div className="view-toggles">
+            <button className={`toggle-btn ${viewMode==='SIM'?'active':''}`} onClick={()=>setViewMode('SIM')}>🎮 Simulation</button>
+            <button className={`toggle-btn ${viewMode==='ANALYTICS'?'active':''}`} onClick={()=>setViewMode('ANALYTICS')}>📊 Analytics</button>
+        </div>
+
         <div className={`status-badge ${isConnected ? 'online' : 'offline'}`}>
           {isConnected ? 'SYSTEM ONLINE' : 'DISCONNECTED'}
         </div>
       </div>
 
       <div className="game-wrapper">
-        <canvas ref={canvasRef} width={800} height={400} className="sim-canvas" />
         
-        {/* OVERLAY STATS */}
-        <div className="canvas-overlay">
-            <div className="overlay-box">
-                <span className="label">EPISODE</span>
-                <span className="val">{stats.episode}</span>
-            </div>
-            <div className="overlay-box">
-                <span className="label">SCORE</span>
-                <span className="val">{stats.score}</span>
-            </div>
-        </div>
-
-        {/* CONTROL PANEL */}
-        <div className="control-panel">
-            <h3>Configuration</h3>
-            
-            {/* --- ALGO SELECTOR --- */}
-            <div className="input-group" style={{width: '100%', marginBottom: '15px'}}>
-                <label className="brain-label">🧠 AI Strategy</label>
-                <select 
-                    value={algo} 
-                    onChange={(e) => setAlgo(e.target.value)}
-                    disabled={isRunning}
-                >
-                    <option value="DQN">Deep Q-Network (Neural Net)</option>
-                    <option value="MC_FIRST">MC: First Visit Control</option>
-                    <option value="MC_EVERY">MC: Every Visit Control</option>
-                    <option value="TD_SARSA">TD: SARSA (On-Policy)</option>
-                    <option value="TD_QLEARNING">TD: Q-Learning (Off-Policy)</option>
-                </select>
-            </div>
-
-            <div className="input-group">
-                <label>Angle Stability Priority</label>
-                <input type="number" step="0.1" name="angle" value={rewards.angle} onChange={handleRewardChange} />
-            </div>
-
-            <div className="input-group">
-                <label>Center Position Priority</label>
-                <input type="number" step="0.1" name="pos" value={rewards.pos} onChange={handleRewardChange} />
-            </div>
-
-            <div className="input-group penalty-group">
-                <label>Failure Penalty (Death)</label>
-                <input type="number" step="1" name="fail" value={rewards.fail} onChange={handleRewardChange} />
-            </div>
-        </div>
-      </div>
-
-      <div className="controls">
-        {!isRunning ? (
-          <button className="btn start" onClick={handleStart}>INITIALIZE TRAINING</button>
-        ) : (
-          <button className="btn stop" onClick={handleStop}>ABORT SIMULATION</button>
+        {/* === VIEW 1: SIMULATION === */}
+        {viewMode === 'SIM' && (
+            <>
+                <canvas ref={canvasRef} width={800} height={400} className="sim-canvas" />
+                <div className="canvas-overlay">
+                    <div className="overlay-box"><span className="label">EPISODE</span><span className="val">{stats.episode}</span></div>
+                    <div className="overlay-box"><span className="label">SCORE</span><span className="val">{stats.score}</span></div>
+                </div>
+            </>
         )}
-      </div>
 
-      <div className="dashboard-section">
-          {dashboardImage ? (
-              <img src={`data:image/png;base64,${dashboardImage}`} alt="Dashboard" className="dash-img"/>
-          ) : (
-             <div style={{color:'#666'}}>Dashboard Initializing...</div>
-          )}
+        {/* === VIEW 2: ANALYTICS === */}
+        {viewMode === 'ANALYTICS' && (
+            <div className="analytics-view">
+                {dashboardImage ? 
+                    <img src={`data:image/png;base64,${dashboardImage}`} className="full-dash-img" alt="Analytics Dashboard" /> 
+                    : <div className="loading-text">Collecting Training Data...</div>
+                }
+            </div>
+        )}
+
+        {/* === CONTROL PANEL (Split Layout) === */}
+        <div className="control-panel">
+            
+            {/* COLUMN 1: BRAIN CONFIG */}
+            <div className="panel-col">
+                <h3>Brain Configuration</h3>
+                <div className="input-group" style={{width: '100%'}}>
+                    <label className="brain-label">🧠 AI Strategy</label>
+                    <select value={algo} onChange={(e) => setAlgo(e.target.value)} disabled={isRunning}>
+                        <option value="DQN">Deep Q-Network</option>
+                        <option value="MC_FIRST">MC: First Visit</option>
+                        <option value="MC_EVERY">MC: Every Visit</option>
+                        <option value="TD_SARSA">TD: SARSA</option>
+                        <option value="TD_QLEARNING">TD: Q-Learning</option>
+                    </select>
+                </div>
+
+                <div className="input-group">
+                    <label>Alpha (LR): {params.alpha}</label>
+                    <input type="range" min="0.01" max="1.0" step="0.01" name="alpha" value={params.alpha} onChange={handleParamChange} />
+                </div>
+                
+                <div className="input-group">
+                    <label>Gamma (Discount): {params.gamma}</label>
+                    <input type="range" min="0.1" max="1.0" step="0.01" name="gamma" value={params.gamma} onChange={handleParamChange} />
+                </div>
+
+                <div className="input-group">
+                    <label>Epsilon (Exploration): {params.epsilon}</label>
+                    <input type="range" min="0.0" max="1.0" step="0.05" name="epsilon" value={params.epsilon} onChange={handleParamChange} />
+                </div>
+            </div>
+
+            {/* COLUMN 2: REWARDS */}
+            <div className="panel-col">
+                <h3>Rewards</h3>
+                <div className="input-group">
+                    <label>Stability Reward</label>
+                    <input type="number" step="0.1" name="angle" value={rewards.angle} onChange={handleRewardChange} />
+                </div>
+
+                <div className="input-group">
+                    <label>Center Bonus</label>
+                    <input type="number" step="0.1" name="pos" value={rewards.pos} onChange={handleRewardChange} />
+                </div>
+
+                <div className="input-group penalty-group">
+                    <label>Failure Cost</label>
+                    <input type="number" step="1" name="fail" value={rewards.fail} onChange={handleRewardChange} />
+                </div>
+
+                <div className="main-actions">
+                    {!isRunning ? 
+                        <button className="btn start" onClick={handleStart}>INITIALIZE</button> : 
+                        <button className="btn stop" onClick={handleStop}>ABORT</button>
+                    }
+                </div>
+            </div>
+        </div>
       </div>
     </div>
   );

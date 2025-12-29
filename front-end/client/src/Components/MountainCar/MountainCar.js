@@ -8,20 +8,25 @@ const MountainCar = () => {
   const canvasRef = useRef(null);
   const socketRef = useRef(null);
   
+  // --- View Mode State ---
+  const [viewMode, setViewMode] = useState('SIM'); // 'SIM' or 'ANALYTICS'
+
   const [isConnected, setIsConnected] = useState(false);
   const [stats, setStats] = useState({ episode: 0, score: 0 });
   const [isRunning, setIsRunning] = useState(false);
   const [dashboardImage, setDashboardImage] = useState(null);
-
-  // --- NEW: Algo Selection State ---
   const [algo, setAlgo] = useState('DQN');
 
   // Rewards State
   const [rewards, setRewards] = useState({
-    height: 1.0,
-    speed: 0.0,
-    goal: 100.0,
-    time_penalty: -1.0 
+    height: 1.0, speed: 0.0, goal: 100.0, time_penalty: -1.0 
+  });
+
+  // --- Hyperparameters State ---
+  const [params, setParams] = useState({
+    alpha: 0.1,    // Learning Rate
+    gamma: 0.99,   // Discount Factor
+    epsilon: 1.0   // Exploration Rate
   });
 
   useEffect(() => {
@@ -32,26 +37,39 @@ const MountainCar = () => {
     socketRef.current.on('dashboard_update', (data) => setDashboardImage(data.image));
     socketRef.current.on('render_frame', (data) => drawScene(data));
 
-    return () => { if (socketRef.current) socketRef.current.disconnect(); };
+    return () => { 
+        if (socketRef.current) {
+            socketRef.current.emit('stop_sim');
+            socketRef.current.disconnect(); 
+        }
+    };
   }, []);
 
+  // Handle Reward Updates
   const handleRewardChange = (e) => {
     const { name, value } = e.target;
-    // Safety: If empty string, default to 0.0 to prevent NaNs
     const val = value === '' ? 0.0 : parseFloat(value);
-    
     const newRewards = { ...rewards, [name]: val };
     setRewards(newRewards);
-    
-    // Only send valid numbers to backend
     if (!isNaN(val) && socketRef.current) {
         socketRef.current.emit('update_rewards', newRewards);
     }
   };
 
+  // --- Handle Hyperparam Updates ---
+  const handleParamChange = (e) => {
+    const { name, value } = e.target;
+    const val = parseFloat(value);
+    const newParams = { ...params, [name]: val };
+    setParams(newParams);
+    if (!isNaN(val) && socketRef.current) {
+        socketRef.current.emit('update_params', newParams);
+    }
+  };
+
   const drawScene = (data) => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || viewMode !== 'SIM') return; // Only draw if in Sim mode
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
@@ -111,8 +129,8 @@ const MountainCar = () => {
   };
 
   const handleStart = () => { 
-      // --- UPDATE: Send Algo Choice ---
       socketRef.current.emit('start_sim', { algo: algo }); 
+      socketRef.current.emit('update_params', params); // Sync params on start
       setIsRunning(true); 
   };
   
@@ -121,105 +139,114 @@ const MountainCar = () => {
   return (
     <div className="mountaincar-container">
       <div className="header">
-        <h1>🏔️ {algo.replace('_', ' ')} vs MountainCar</h1>
+        <h1>🏔️ MountainCar: <span style={{color: '#007bff'}}>{algo.replace('_', ' ')}</span></h1>
+        
+        {/* --- VIEW TOGGLES --- */}
+        <div className="view-toggles">
+            <button className={`toggle-btn ${viewMode==='SIM'?'active':''}`} onClick={()=>setViewMode('SIM')}>🎮 Simulation</button>
+            <button className={`toggle-btn ${viewMode==='ANALYTICS'?'active':''}`} onClick={()=>setViewMode('ANALYTICS')}>📊 Analytics</button>
+        </div>
+
         <div className={`status-badge ${isConnected ? 'online' : 'offline'}`}>
           {isConnected ? 'ONLINE' : 'OFFLINE'}
         </div>
       </div>
 
       <div className="game-wrapper">
-        <canvas ref={canvasRef} width={700} height={350} className="sim-canvas" />
         
-        {/* OVERLAY STATS */}
-        <div className="canvas-overlay">
-            <div className="overlay-box">
-                <span className="label">EPISODE</span>
-                <span className="val">{stats.episode}</span>
+        {/* === VIEW 1: SIMULATION === */}
+        {viewMode === 'SIM' && (
+            <>
+                <canvas ref={canvasRef} width={700} height={350} className="sim-canvas" />
+                
+                {/* OVERLAY STATS */}
+                <div className="canvas-overlay">
+                    <div className="overlay-box">
+                        <span className="label">EPISODE</span>
+                        <span className="val">{stats.episode}</span>
+                    </div>
+                    <div className="overlay-box">
+                        <span className="label">SCORE</span>
+                        <span className="val">{stats.score}</span>
+                    </div>
+                </div>
+            </>
+        )}
+
+        {/* === VIEW 2: ANALYTICS === */}
+        {viewMode === 'ANALYTICS' && (
+            <div className="analytics-view">
+                {dashboardImage ? 
+                    <img src={`data:image/png;base64,${dashboardImage}`} className="full-dash-img" alt="Analytics Dashboard" /> 
+                    : <div className="loading-text">Collecting Training Data...</div>
+                }
             </div>
-            <div className="overlay-box">
-                <span className="label">SCORE</span>
-                <span className="val">{stats.score}</span>
-            </div>
-        </div>
+        )}
         
+        {/* === CONTROL PANEL (Split Layout) === */}
         <div className="control-panel">
-            <h3>Configuration</h3>
             
-            {/* --- NEW: ALGO SELECTOR --- */}
-            <div className="input-group" style={{width: '100%', marginBottom: '15px'}}>
-                <label className="brain-label">🧠 AI Strategy</label>
-                <select 
-                    value={algo} 
-                    onChange={(e) => setAlgo(e.target.value)}
-                    disabled={isRunning}
-                >
-                    <option value="DQN">Deep Q-Network (Neural Net)</option>
-                    <option value="MC_FIRST">MC: First Visit Control</option>
-                    <option value="MC_EVERY">MC: Every Visit Control</option>
-                    <option value="TD_SARSA">TD: SARSA (On-Policy)</option>
-                    <option value="TD_QLEARNING">TD: Q-Learning (Off-Policy)</option>
-                </select>
+            {/* COLUMN 1: BRAIN CONFIG */}
+            <div className="panel-col">
+                <h3>Brain Configuration</h3>
+                <div className="input-group" style={{width: '100%'}}>
+                    <label className="brain-label">🧠 AI Strategy</label>
+                    <select value={algo} onChange={(e) => setAlgo(e.target.value)} disabled={isRunning}>
+                        <option value="DQN">Deep Q-Network (Neural Net)</option>
+                        <option value="MC_FIRST">MC: First Visit Control</option>
+                        <option value="MC_EVERY">MC: Every Visit Control</option>
+                        <option value="TD_SARSA">TD: SARSA (On-Policy)</option>
+                        <option value="TD_QLEARNING">TD: Q-Learning (Off-Policy)</option>
+                    </select>
+                </div>
+
+                <div className="input-group">
+                    <label>Alpha (LR): {params.alpha}</label>
+                    <input type="range" min="0.01" max="1.0" step="0.01" name="alpha" value={params.alpha} onChange={handleParamChange} />
+                </div>
+                
+                <div className="input-group">
+                    <label>Gamma (Discount): {params.gamma}</label>
+                    <input type="range" min="0.1" max="1.0" step="0.01" name="gamma" value={params.gamma} onChange={handleParamChange} />
+                </div>
+
+                <div className="input-group">
+                    <label>Epsilon (Exploration): {params.epsilon}</label>
+                    <input type="range" min="0.0" max="1.0" step="0.05" name="epsilon" value={params.epsilon} onChange={handleParamChange} />
+                </div>
             </div>
             
-            <div className="input-group penalty-group">
-                <label>Time Penalty (Cost)</label>
-                <input 
-                    type="number" 
-                    step="0.1" 
-                    name="time_penalty" 
-                    value={rewards.time_penalty} 
-                    onChange={handleRewardChange} 
-                />
-            </div>
+            {/* COLUMN 2: REWARDS */}
+            <div className="panel-col">
+                <h3>Rewards</h3>
+                <div className="input-group penalty-group">
+                    <label>Time Cost</label>
+                    <input type="number" step="0.1" name="time_penalty" value={rewards.time_penalty} onChange={handleRewardChange} />
+                </div>
 
-            <div className="input-group">
-                <label>Height Reward</label>
-                <input 
-                    type="number" 
-                    step="0.1" 
-                    name="height" 
-                    value={rewards.height} 
-                    onChange={handleRewardChange} 
-                />
-            </div>
+                <div className="input-group">
+                    <label>Height Reward</label>
+                    <input type="number" step="0.1" name="height" value={rewards.height} onChange={handleRewardChange} />
+                </div>
 
-            <div className="input-group">
-                <label>Velocity Reward</label>
-                <input 
-                    type="number" 
-                    step="0.1" 
-                    name="speed" 
-                    value={rewards.speed} 
-                    onChange={handleRewardChange} 
-                />
-            </div>
+                <div className="input-group">
+                    <label>Velocity Reward</label>
+                    <input type="number" step="0.1" name="speed" value={rewards.speed} onChange={handleRewardChange} />
+                </div>
 
-            <div className="input-group goal-group">
-                <label>Goal Reward</label>
-                <input 
-                    type="number" 
-                    step="10" 
-                    name="goal" 
-                    value={rewards.goal} 
-                    onChange={handleRewardChange} 
-                />
+                <div className="input-group goal-group">
+                    <label>Goal Reward</label>
+                    <input type="number" step="10" name="goal" value={rewards.goal} onChange={handleRewardChange} />
+                </div>
+                
+                <div className="main-actions">
+                    {!isRunning ? 
+                       <button className="btn start" onClick={handleStart}>START ENGINE</button> : 
+                       <button className="btn stop" onClick={handleStop}>CUT ENGINE</button>
+                    }
+                </div>
             </div>
         </div>
-      </div>
-
-      <div className="controls">
-        {!isRunning ? 
-           <button className="btn start" onClick={handleStart}>START ENGINE</button> : 
-           <button className="btn stop" onClick={handleStop}>CUT ENGINE</button>
-        }
-      </div>
-
-      <div className="dashboard-section">
-          {dashboardImage ? (
-              <img src={`data:image/png;base64,${dashboardImage}`} alt="Dashboard" className="dash-img"/>
-          ) : (
-             <div style={{color:'#666'}}>Dashboard Initializing...</div>
-          )}
       </div>
     </div>
   );

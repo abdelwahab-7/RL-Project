@@ -1,210 +1,145 @@
-import eventlet
-eventlet.monkey_patch()
-
-import sys
-import os
+from flask_socketio import Namespace
 import gymnasium as gym
 import numpy as np
 import torch
-from flask import Flask
-from flask_socketio import SocketIO
+import sys, os
 
-# --- IMPORTS ---
-sys.path.append(os.path.join(os.path.dirname(__file__), 'DQN'))
-sys.path.append(os.path.join(os.path.dirname(__file__), 'utils')) 
-sys.path.append(os.path.dirname(__file__)) # For MC.py / TD.py
-
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from DQN.DQN_master import DQN 
 from MC import MC
 from TD import TD
 from utils.visualizer import generate_dashboard 
 
-app = Flask(__name__)
-socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
+class MountainCarNS(Namespace):
+    def __init__(self, namespace, socketio):
+        super().__init__(namespace)
+        self.socketio = socketio
+        self.is_running = False
+        self.reward_params = {'height_weight': 1.0, 'speed_weight': 0.0, 'goal_reward': 100.0, 'time_penalty': -1.0}
+        self.hyperparams = {'alpha': 0.1, 'gamma': 0.99, 'epsilon': 1.0}
+        self.POS_BINS = np.linspace(-1.2, 0.6, 20)
+        self.VEL_BINS = np.linspace(-0.07, 0.07, 20)
+        self.NUM_STATES = 21 * 21 
 
-# Global Variables
-env = None
-agent = None
-is_running = False
-current_algo = "DQN"
-
-# --- DISCRETIZATION SETTINGS (For MC/TD) ---
-# We chop the continuous world into a grid of 20x20 = 400 States
-POS_BINS = np.linspace(-1.2, 0.6, 20)
-VEL_BINS = np.linspace(-0.07, 0.07, 20)
-NUM_STATES = 21 * 21 # Safety buffer for bin edges
-
-# --- STATS ---
-reward_history = []
-loss_history = []
-reward_params = {
-    'height_weight': 1.0, 'speed_weight': 0.0, 'goal_reward': 100.0, 'time_penalty': -1.0
-}
-
-@socketio.on('connect')
-def handle_connect():
-    print("✅ Client connected to MountainCar Server")
-
-@socketio.on('update_rewards')
-def handle_reward_update(data):
-    global reward_params
-    reward_params['height_weight'] = float(data.get('height', 0))
-    reward_params['speed_weight'] = float(data.get('speed', 0))
-    reward_params['goal_reward'] = float(data.get('goal', 100))
-    reward_params['time_penalty'] = float(data.get('time_penalty', -1.0))
-    print(f"🎛️ Rewards Updated: {reward_params}")
-
-@socketio.on('start_sim')
-def handle_start(data):
-    global is_running, env, agent, reward_history, loss_history, current_algo
-    if is_running: return
-
-    is_running = True
-    reward_history = []
-    loss_history = []
+    def on_connect(self): print("✅ MountainCar Connected")
+    def on_disconnect(self): self.is_running = False
+    def on_stop_sim(self): self.is_running = False
     
-    # 1. Get Algorithm Selection
-    current_algo = data.get('algo', 'DQN')
-    print(f"🚀 Starting MountainCar with Brain: {current_algo}")
-    
-    env = gym.make("MountainCar-v0")
-    
-    # --- PATCH ENV FOR TABULAR AGENTS ---
-    # MC/TD expect env.S (States) and env.A (Actions)
-    env.S = NUM_STATES
-    env.A = env.action_space.n
-    env.actions = list(range(env.A))
+    def on_update_rewards(self, data):
+        self.reward_params = {
+            'height_weight': float(data.get('height', 0)), 
+            'speed_weight': float(data.get('speed', 0)), 
+            'goal_reward': float(data.get('goal', 100)),
+            'time_penalty': float(data.get('time_penalty', -1.0))
+        }
 
-    # --- AGENT INITIALIZATION ---
-    if current_algo == 'DQN':
-        agent = DQN(state_dim=2, action_dim=env.A, lr=0.001)
-    elif 'MC' in current_algo:
-        agent = MC(env, epsilon=0.1, gamma=0.99)
-    elif 'TD' in current_algo:
-        # TD converges fast, alpha 0.2 is good for discretized physics
-        agent = TD(env, epsilon=0.1, gamma=0.99, alpha=0.2) 
+    def on_update_params(self, data):
+        self.hyperparams['alpha'] = float(data.get('alpha', 0.1))
+        self.hyperparams['gamma'] = float(data.get('gamma', 0.99))
+        self.hyperparams['epsilon'] = float(data.get('epsilon', 1.0))
+        if hasattr(self, 'agent') and self.agent:
+            if hasattr(self.agent, 'alpha'): self.agent.alpha = self.hyperparams['alpha']
+            if hasattr(self.agent, 'gamma'): self.agent.gamma = self.hyperparams['gamma']
+            if hasattr(self.agent, 'epsilon'): self.agent.epsilon = self.hyperparams['epsilon']
 
-    socketio.start_background_task(run_training_loop)
+    def on_start_sim(self, data):
+        if self.is_running: return
+        self.is_running = True
+        self.env = gym.make("MountainCar-v0")
+        self.env.S = self.NUM_STATES
+        self.env.A = self.env.action_space.n
+        self.env.actions = list(range(self.env.A))
 
-@socketio.on('stop_sim')
-def handle_stop():
-    global is_running
-    is_running = False
-
-# --- HELPER: Turn Physics into an Index (0 - 440) ---
-def get_discrete_state(state):
-    pos, vel = state
-    pos_bin = np.digitize(pos, POS_BINS)
-    vel_bin = np.digitize(vel, VEL_BINS)
-    # Convert 2D bin to 1D index
-    return pos_bin + (vel_bin * 21)
-
-def run_training_loop():
-    global is_running, env, agent, reward_history, loss_history, current_algo
-    print("--- 🏔️ MountainCar Training Started ---")
-    
-    episode_count = 0
-    total_steps = 0
-    epsilon = 1.0
-    epsilon_min = 0.05
-    epsilon_decay = 0.99
-    
-    current_episode_trace = [] 
-
-    while is_running:
-        state, info = env.reset()
-        score = 0.0
-        current_episode_trace = []
+        algo = data.get('algo', 'DQN')
+        if algo == 'DQN': self.agent = DQN(state_dim=2, action_dim=self.env.A, lr=0.001)
+        elif 'MC' in algo: self.agent = MC(self.env, epsilon=self.hyperparams['epsilon'], gamma=self.hyperparams['gamma'])
+        elif 'TD' in algo: self.agent = TD(self.env, epsilon=self.hyperparams['epsilon'], gamma=self.hyperparams['gamma'], alpha=self.hyperparams['alpha'])
         
-        # Initial State Prep
-        if current_algo == 'DQN':
-            state_input = torch.tensor(state, dtype=torch.float)
-        else:
-            state_input = get_discrete_state(state) # Convert float -> int
-        
-        while True:
-            socketio.sleep(0.015) 
-            
-            # 1. Action
-            if current_algo == 'DQN':
-                action = agent.get_action(state_input, epsilon)
-            else:
-                action = agent.choose_action(state_input)
-            
-            # 2. Step
-            next_state, reward, terminated, truncated, _ = env.step(action)
-            done = terminated or truncated
-            
-            # 3. Custom Reward Shaping
-            pos, vel = next_state
-            height_norm = (pos + 1.2) / 1.8 
-            
-            r = reward_params['time_penalty'] 
-            r += (height_norm * reward_params['height_weight'])
-            r += (abs(vel) * reward_params['speed_weight'])
-            
-            if pos >= 0.5: 
-                r += reward_params['goal_reward']
-                done = True 
-            
-            # 4. Storage & Training
-            if current_algo == 'DQN':
-                next_input = torch.tensor(next_state, dtype=torch.float)
-                agent.memory.insert((state, action, r, next_state, 1.0 if done else 0.0))
-                loss = agent.train()
-                if loss is not None: 
-                    val = loss.item() if hasattr(loss, 'item') else loss
-                    loss_history.append(val)
-                    if len(loss_history) > 500: loss_history.pop(0)
+        self.socketio.start_background_task(self.run_loop, algo)
 
-                if total_steps % 500 == 0: agent.update_target_network()
-                state_input = next_input
+    def get_discrete(self, s):
+        p_idx = np.digitize(s[0], self.POS_BINS)
+        v_idx = np.digitize(s[1], self.VEL_BINS)
+        return p_idx + (v_idx * 21)
 
-            else:
-                # MC/TD: Store the Discrete Transition
-                next_discrete = get_discrete_state(next_state)
-                # Store (state_idx, action, reward)
-                current_episode_trace.append((state_input, action, r))
-                state_input = next_discrete
+    def run_loop(self, algo):
+        episode = 0
+        rew_hist, loss_hist = [], []
+        params_hist = {'alpha': [], 'gamma': [], 'epsilon': []}
+        alpha_sensitivity = []
 
-            # Send Frame
-            socketio.emit('render_frame', {'pos': float(pos), 'vel': float(vel)})
+        while self.is_running:
+            if not self.is_running: break
+            s, _ = self.env.reset()
+            score = 0
+            ep_trace = []
+            s_in = torch.tensor(s, dtype=torch.float) if algo == 'DQN' else self.get_discrete(s)
 
-            score += float(r)
-            total_steps += 1
+            while True:
+                self.socketio.sleep(0.01) 
+                if not self.is_running: break
+                
+                current_eps = self.hyperparams['epsilon']
+                if algo == 'DQN': action = self.agent.get_action(s_in, current_eps)
+                else: action = self.agent.choose_action(s_in)
+
+                ns, _, term, trunc, _ = self.env.step(action)
+                done = term or trunc
+                self.emit('render_frame', {'pos': float(ns[0]), 'vel': float(ns[1])})
+
+                r = self.reward_params['time_penalty']
+                height_norm = (ns[0] + 1.2) / 1.8
+                r += (height_norm * self.reward_params['height_weight'])
+                r += (abs(ns[1]) * self.reward_params['speed_weight'])
+                if ns[0] >= 0.5: r += self.reward_params['goal_reward']; done = True 
+
+                if algo == 'DQN':
+                    ns_in = torch.tensor(ns, dtype=torch.float)
+                    self.agent.memory.insert((s, action, r, ns, 1.0 if done else 0.0))
+                    loss = self.agent.train()
+                    if loss: loss_hist.append(loss if not hasattr(loss,'item') else loss.item())
+                    if episode % 10 == 0: self.agent.update_target_network()
+                    s_in = ns_in; s = ns
+                else:
+                    ns_in = self.get_discrete(ns)
+                    ep_trace.append((s_in, action, r))
+                    s_in = ns_in
+                
+                score += r
+                if done:
+                    if algo != 'DQN': 
+                        if algo == 'TD_QLEARNING': self.agent.TD0_control_QLearning(ep_trace)
+                        elif algo == 'TD_SARSA': self.agent.TD0_control_SARSA(ep_trace)
+                        elif algo == 'MC_FIRST': self.agent.first_visit_control(ep_trace)
+                        elif algo == 'MC_EVERY': self.agent.every_visit_control(ep_trace)
+                    break
             
-            if done:
-                # Tabular Updates at End of Episode
-                if current_algo == 'MC_FIRST': agent.first_visit_control(current_episode_trace)
-                elif current_algo == 'MC_EVERY': agent.every_visit_control(current_episode_trace)
-                elif current_algo == 'TD_SARSA': agent.TD0_control_SARSA(current_episode_trace)
-                elif current_algo == 'TD_QLEARNING': agent.TD0_control_QLearning(current_episode_trace)
-                break
-        
-        if current_algo == 'DQN' and epsilon > epsilon_min: epsilon *= epsilon_decay
+            if algo == 'DQN' and self.hyperparams['epsilon'] > 0.05: 
+                self.hyperparams['epsilon'] *= 0.99
+                
+            episode += 1
+            rew_hist.append(score)
             
-        episode_count += 1
-        reward_history.append(score)
-        
-        # --- VISUALIZE ---
-        try:
-            if current_algo == 'DQN':
-                dashboard_img = generate_dashboard('mountaincar', reward_history[-100:], loss_history[-200:], agent)
-            else:
-                # Alias q to Q for the visualizer
-                agent.Q = agent.q
-                # Note: Passing 'None' for agent if visualizer doesn't support Tabular MountainCar yet
-                # But if your visualizer is robust, it might handle the Q-Table.
-                # Safe bet: pass agent, let visualizer handle it.
-                dashboard_img = generate_dashboard('mountaincar', reward_history[-100:], [], agent)
-                del agent.Q
+            # --- UPDATE EVERY EPISODE ---
+            params_hist['alpha'].append(self.hyperparams['alpha'])
+            params_hist['gamma'].append(self.hyperparams['gamma'])
+            params_hist['epsilon'].append(self.hyperparams['epsilon'])
+            avg_score = np.mean(rew_hist[-10:]) if len(rew_hist) > 0 else score
+            alpha_sensitivity.append((self.hyperparams['alpha'], avg_score))
             
-            socketio.emit('dashboard_update', {'image': dashboard_img})
-        except Exception as e:
-            print(f"Viz Error: {e}")
-
-        socketio.emit('update_stats', {'episode': episode_count, 'score': round(score, 1)})
-
-if __name__ == '__main__':
-    print("🏔️ MountainCar Server running on http://localhost:5001")
-    socketio.run(app, port=5001, debug=True)
+            if episode % 2 == 0:
+                try:
+                    if algo != 'DQN': self.agent.Q = self.agent.q
+                    img = generate_dashboard(
+                        'mountaincar', 
+                        rew_hist[-100:], 
+                        loss_hist[-200:], 
+                        self.agent, 
+                        {k:v[-100:] for k,v in params_hist.items()},
+                        alpha_sensitivity[-50:]
+                    )
+                    self.emit('dashboard_update', {'image': img})
+                    if algo != 'DQN': del self.agent.Q
+                except Exception as e: print(f"Viz Error: {e}")
+            
+            self.emit('update_stats', {'episode': episode, 'score': round(score, 1)})
